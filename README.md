@@ -59,7 +59,7 @@ New server tools appear without an update.
 - The sign-in, in `~/.trading-cards/credentials.json`, readable only by you. Sign out from the assistant, or from Account
   in the web app.
 - Portal keys go from the HubSpot CLI's own settings straight to Trading Cards. The assistant never sees them.
-- `upload_app` leaves out dependencies, git history and files that hold keys.
+- `upload_app` saves an app project or website theme, and leaves out dependencies, git history and files that hold keys.
 
 ## For maintainers
 

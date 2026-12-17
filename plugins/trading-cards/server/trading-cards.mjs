@@ -493,14 +493,15 @@ const LOCAL = {
     },
   },
   upload_app: {
-    title: 'Upload an app',
+    title: 'Upload an app or theme',
     description:
-      "Save a HubSpot app project from a folder on this computer to the user's Trading Cards library, privately: a new app the first time, then a new version of it. The folder is the one containing hsproject.json. Dependencies, git history and files that hold keys are left out. Then deploy it with deploy_app, share it with share_app, or put it in a recipe.",
+      "Save a HubSpot app project or website theme from a folder on this computer to the user's Trading Cards library, privately: new the first time, then a new version of it. The folder is the one containing hsproject.json for an app, or theme.json for a theme. Dependencies, git history and files that hold keys are left out. Then deploy it with deploy_app, share it with share_app, or put it in a recipe.",
     inputSchema: {
       type: 'object',
       properties: {
-        path: { type: 'string', description: 'Absolute path of the project folder.' },
-        app_id: { type: 'string', description: 'The app this is a new version of. Usually not needed: it is recognised by its project name.' },
+        path: { type: 'string', description: 'Absolute path of the project or theme folder.' },
+        app_id: { type: 'string', description: 'The app or theme this is a new version of. Usually not needed: it is recognised by its project name or theme folder.' },
+        theme_folder: { type: 'string', maxLength: 80, description: "Themes only: the Design Manager folder it deploys into. Defaults to this folder's name. Use the name the theme already has in HubSpot, if it is there." },
         version: { type: 'string', pattern: '^v?\\d+\\.\\d+\\.\\d+$', description: "Such as 1.2.0. Defaults to the version in the project's tc-config.json when it has one, which must then be raised for each upload, or else to the next one." },
         changelog: { type: 'string', maxLength: 2000, description: 'What changed, in a sentence or two.' },
       },
@@ -508,14 +509,15 @@ const LOCAL = {
       additionalProperties: false,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
-    run: async ({ path, app_id, version, changelog }) => {
+    run: async ({ path, app_id, theme_folder, version, changelog }) => {
       if (typeof path !== 'string' || !path) throw new Say('Give the path of the project folder.');
       const root = resolve(path.replace(/^~(?=$|[\\/])/, homedir()));
-      if (!existsSync(join(root, 'hsproject.json'))) throw new Say(`There is no hsproject.json in ${root}. Give the folder of a HubSpot project.`);
+      const theme = !existsSync(join(root, 'hsproject.json'));
+      if (theme && !existsSync(join(root, 'theme.json'))) throw new Say(`There is no hsproject.json or theme.json in ${root}. Give the folder of a HubSpot project or website theme.`);
       const { files, leftOut } = projectFiles(root);
       const bundle = zip(files);
-      if (bundle.length > UPLOAD_MAX) throw new Say('The project is over the 50 MB limit, even zipped. Remove files the app does not need.');
-      const query = new URLSearchParams({ ...(version ? { version } : {}), ...(changelog ? { changelog } : {}) });
+      if (bundle.length > UPLOAD_MAX) throw new Say('The folder is over the 50 MB limit, even zipped. Remove files it does not need.');
+      const query = new URLSearchParams({ ...(theme ? { folder: theme_folder || basename(root) } : {}), ...(version ? { version } : {}), ...(changelog ? { changelog } : {}) });
       const route = app_id ? `/api/listings/${encodeURIComponent(app_id)}/versions` : '/api/listings/versions';
       const saved = await asUser(token => http('POST', `${route}?${query}`, { token, bytes: bundle })).catch(error => {
         const failed = error instanceof Refused && error.body?.checks?.filter(c => !c.ok);
@@ -524,6 +526,7 @@ const LOCAL = {
       });
       return {
         app_id: saved.app.id,
+        kind: saved.app.kind ?? 'app',
         name: saved.app.name,
         version: saved.version,
         files: files.length,
@@ -540,7 +543,7 @@ const LOCAL_INSTRUCTIONS = `
 
 On this computer:
 - add_portal connects a HubSpot portal in one step. Keys go straight from the HubSpot CLI to Trading Cards: never ask for, read out or open a file containing a Personal Access Key or token.
-- upload_app saves a project folder to the library.
+- upload_app saves an app project or website theme folder to the library.
 - The first call may open the browser for the user to approve. If a tool says it is waiting for them, tell them what to click, then call it again.`;
 
 // ── MCP over standard input and output ─────────────────────────────────────
