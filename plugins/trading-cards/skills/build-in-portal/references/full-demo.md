@@ -33,7 +33,7 @@ Why the order matters:
 - Forms, lists, campaigns and emails must exist before a workflow uses them.
 - Campaign links are made after the assets they join.
 
-For steps the API cannot do, such as many report and dashboard tasks, give the user exact steps in HubSpot: the object, the fields, the filters and the chart type.
+For steps the API cannot do, such as many report and dashboard tasks, give the user exact steps in HubSpot: the object, the fields, the filters and the chart type. If the demo becomes a recipe, save the same steps on it as `finishing_steps`, so whoever deploys it gets them as a checklist.
 
 ## What full looks like
 

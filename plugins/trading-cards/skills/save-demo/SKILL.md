@@ -12,13 +12,14 @@ description: Keep something built in HubSpot so it can be reused, by taking a Tr
 3. Follow the `job_id` with `check_job` until it ends. A full portal takes a few minutes, so say so. Mention warnings in the result that affect what they wanted to keep.
 4. For a recipe, look at what was captured with `get_snapshot`, then list the items for the types that matter (`type` or `search`). Suggest the set that makes up the demo and check it with the user. Portals collect leftovers that do not belong in a recipe.
 5. `create_recipe` with those items. Anything they depend on comes along by itself. Write a description that says what it demonstrates and for whom. Pass on the notes in the answer, especially things that cannot be recreated or are missing.
+6. Ask what the demo needs that HubSpot has no API for, such as a report, a saved view or a record layout, and save those as `finishing_steps` on the recipe. Write each so that someone who has never seen the demo can do it: where to go in HubSpot and what to set. Trading Cards adds the steps it knows about itself, such as turning on workflows.
 
 ## Apps, UI extensions and website themes
 
 - **Code on this computer:** `upload_app` with the folder holding `hsproject.json`, or `theme.json` for a theme. Uploading the same one again makes the next version. Test it in a portal first, with the HubSpot CLI or HubSpot's developer tools.
 - **Already deployed in a portal:** `list_portal_projects`, then `import_app` with the project or the theme.
 - **With portal setup:** add it to a recipe with `update_recipe` and `app_ids`, so both deploy together.
-- A theme is its templates, modules and styling. Website pages made with it are not included, so say so if the demo relies on them.
+- A theme is its templates, modules and styling. Pages made with it come from the snapshot. When a recipe has pages, add the theme they use to the same recipe, or they cannot be created in a portal that does not have it.
 
 ## Sharing with colleagues
 
