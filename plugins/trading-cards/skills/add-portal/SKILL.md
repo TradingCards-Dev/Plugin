@@ -1,0 +1,26 @@
+---
+name: add-portal
+description: Connect a HubSpot portal to Trading Cards in one go. Use when the user wants to add, connect or set up a HubSpot portal, demo account, sandbox or test account in Trading Cards, mentions a Hub ID or portal ID to connect, or when a Trading Cards tool says a portal is not connected, has no API access, or had its key refused.
+---
+
+# Add a portal
+
+One tool, `add_portal`, does all of it: it gets the key through the HubSpot CLI, hands it to Trading Cards, and installs the TC-Snapshots app that gives Trading Cards API access.
+
+1. If the user gave a Hub ID, or a name you can match with `list_cli_accounts`, call `add_portal` with `portal_id`. If the CLI already has that account, nothing opens in the browser.
+2. Otherwise call `add_portal` without `portal_id`. First tell the user that HubSpot will open in the browser and that they choose the portal there.
+3. If the answer says it is waiting for the user, tell them which page to finish, then make the same call again. It picks up where it was.
+4. If a `job_id` comes back, TC-Snapshots is being installed. Follow it with `check_job` until it ends.
+5. Confirm with `list_portals` that the portal says `ready: true`, and say so in a sentence.
+
+## Rules
+
+- Never ask for a Personal Access Key or token, and never open `~/.hscli/config.yml`. The helper moves the key itself.
+- The user's default account in the HubSpot CLI is left as it is.
+
+## When something goes wrong
+
+- **The key was refused or lacks access:** call again with the `portal_id` and `reconnect: true`.
+- **The HubSpot CLI is missing:** offer to run `npm install -g @hubspot/cli`, then call again. If they would rather not, they can add the portal in the web app at the link in the message.
+- **The install was refused for its platform version:** call `connect_portal` with `platform: "beta"`.
+- **The install failed for another reason:** `check_job` with `log: true` shows why. Installing needs a super admin, or a user allowed to develop apps, in that portal.

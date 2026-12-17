@@ -1,0 +1,15 @@
+{
+  "name": "trading-cards",
+  "owner": {
+    "name": "Trading Cards"
+  },
+  "description": "Trading Cards for Claude and Codex.",
+  "plugins": [
+    {
+      "name": "trading-cards",
+      "source": "./plugins/trading-cards",
+      "description": "Take a HubSpot demo from idea to every portal: connect portals, snapshot what you built, turn it into a recipe, and share or deploy it.",
+      "category": "Productivity"
+    }
+  ]
+}

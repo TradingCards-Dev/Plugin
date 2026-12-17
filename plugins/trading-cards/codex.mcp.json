@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "trading-cards": {
+      "command": "node",
+      "args": ["./server/trading-cards.mjs"],
+      "cwd": ".",
+      "startup_timeout_sec": 20,
+      "tool_timeout_sec": 120
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "trading-cards",
+  "version": "0.1.0",
+  "description": "Take a HubSpot demo from idea to every portal: connect portals, snapshot what you built, turn it into a recipe, and share or deploy it.",
+  "author": {
+    "name": "Trading Cards",
+    "url": "https://tradingcards.dev"
+  },
+  "homepage": "https://tradingcards.dev",
+  "skills": "./skills/",
+  "mcpServers": "./codex.mcp.json",
+  "interface": {
+    "displayName": "Trading Cards",
+    "developerName": "Trading Cards",
+    "category": "Productivity",
+    "shortDescription": "Snapshot, package and deploy HubSpot demos",
+    "defaultPrompt": [
+      "Add a HubSpot portal to Trading Cards",
+      "Snapshot my demo portal and make a recipe",
+      "Deploy a recipe to my new portal"
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+---
+name: save-demo
+description: Keep something built in HubSpot so it can be reused, by taking a Trading Cards snapshot, making a recipe, or saving an app to the library. Use when the user wants to snapshot, capture, back up, package, templatise or reuse a portal's setup, turn a demo into a recipe, save or upload a HubSpot app or UI extension project, or share an app with colleagues.
+---
+
+# Save a demo
+
+## Portal setup: snapshot, then recipe
+
+1. `list_portals`. If the portal is missing or not ready, use the add-portal skill first.
+2. `take_snapshot` with a name they will recognise later. Leave `asset_types` out unless they want only part of the portal. It only reads the portal.
+3. Follow the `job_id` with `check_job` until it ends. A full portal takes a few minutes, so say so. Mention warnings in the result that affect what they wanted to keep.
+4. For a recipe, look at what was captured with `get_snapshot`, then list the items for the types that matter (`type` or `search`). Suggest the set that makes up the demo and check it with the user. Portals collect leftovers that do not belong in a recipe.
+5. `create_recipe` with those items. Anything they depend on comes along by itself. Write a description that says what it demonstrates and for whom. Pass on the notes in the answer, especially things that cannot be recreated or are missing.
+
+## Apps and UI extensions
+
+- **Code on this computer:** `upload_app` with the folder holding `hsproject.json`. Uploading the same project again makes the next version. Test it in a portal first, with the HubSpot CLI or HubSpot's developer tools.
+- **Already deployed in a portal:** `list_portal_projects`, then `import_app`.
+- **With portal setup:** add it to a recipe with `update_recipe` and `app_ids`, so both deploy together.
+- **For colleagues:** confirm the exact addresses or domain with the user, then `share_app`.
+
+Finish with the link from the answer, so they can open what was saved.
