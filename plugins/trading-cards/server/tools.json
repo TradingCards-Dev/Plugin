@@ -85,6 +85,85 @@
       "items": {
        "type": "string"
       }
+     },
+     "records": {
+      "description": "Which records to take, per object: give ids, list_id or where. An object left out is sampled: only its 100 most recently changed records. So name the demo’s own records here when the portal holds others too.",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "type": {
+         "type": "string",
+         "description": "records_contacts, records_companies, records_deals, records_tickets, products, quotes, or records_custom:2-123 for a custom object."
+        },
+        "ids": {
+         "description": "These records, by id.",
+         "maxItems": 500,
+         "type": "array",
+         "items": {
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+         }
+        },
+        "list_id": {
+         "description": "The members of this HubSpot list.",
+         "type": "string",
+         "pattern": "^\\d{1,20}$"
+        },
+        "where": {
+         "description": "Records matching all of these, such as pipeline EQ 980433760.",
+         "minItems": 1,
+         "maxItems": 3,
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "property": {
+            "type": "string",
+            "maxLength": 120
+           },
+           "operator": {
+            "type": "string",
+            "enum": [
+             "EQ",
+             "NEQ",
+             "CONTAINS_TOKEN",
+             "NOT_CONTAINS_TOKEN",
+             "GT",
+             "GTE",
+             "LT",
+             "LTE",
+             "HAS_PROPERTY",
+             "NOT_HAS_PROPERTY",
+             "IN",
+             "NOT_IN"
+            ]
+           },
+           "value": {
+            "type": "string",
+            "maxLength": 500
+           },
+           "values": {
+            "description": "For IN and NOT_IN.",
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          },
+          "required": [
+           "property",
+           "operator"
+          ]
+         }
+        }
+       },
+       "required": [
+        "type"
+       ]
+      }
      }
     },
     "required": [
