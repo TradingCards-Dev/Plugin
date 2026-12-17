@@ -48,6 +48,26 @@ Pick one before writing any content. Modules are in `hubl-modules/`, each ending
 
 The theme's own `AGENTS.md` and `docs/agent-module-manifest.json` list every module and its fields.
 
+## Putting modules on a page
+
+A page made from a template alone shows the template's own wording. To set the content, send `layoutSections` with the page, or `PATCH` the page's `/draft`. HubSpot accepts a module it cannot find and then shows nothing in its place, so get these right:
+
+- **Area name:** the key in `layoutSections` is the `dnd_area` name in the template, such as `dnd_area` in the landing page template.
+- **Theme modules** need `module_id` in `params`. A path alone is not enough. Read it in this portal from `/cms/v3/source-code/published/content/demo-builder-hubl-theme/hubl-modules/hero-builder.module/meta.json`. The number differs in every portal.
+- **HubSpot's own modules** go by path, with `schema_version` 2: `{"path": "@hubspot/form", "schema_version": 2, "form": {"form_id": "…", "form_type": "HUBSPOT", "response_type": "inline", "message": "…"}}`.
+- **Fields** sit directly in `params`, beside `module_id`, not inside a `body`.
+
+Each entry in `rows` is one section. The key is the column it starts in, out of 12:
+
+```json
+{"layoutSections": {"dnd_area": {"name": "dnd_area", "type": "cell", "x": 0, "w": 12, "cells": [], "params": {},
+  "rowMetaData": [{"cssClass": "dnd-section"}],
+  "rows": [{"0": {"name": "dnd_area-module-1", "type": "custom_widget", "x": 0, "w": 12, "cells": [], "rows": [], "rowMetaData": [],
+    "params": {"module_id": 123, "schema_version": 2, "heading": "…"}}}]}}}
+```
+
+For two columns, use two entries with `type` `cell`, each holding its module in its own `rows`.
+
 ## Rules
 
 - One main call to action for each page or email, and it must lead somewhere that exists.
@@ -62,4 +82,4 @@ The theme's own `AGENTS.md` and `docs/agent-module-manifest.json` list every mod
 
 ## Before reporting
 
-Read the draft back and give the user its editor or preview link. Ask them to look at it on a phone width as well as a desktop one.
+Read the draft back and give the user its editor or preview link. Reading it back does not show whether the modules appear, so look at the page in a browser if you can, or ask the user to. Ask them to look at it on a phone width as well as a desktop one.
