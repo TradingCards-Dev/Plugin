@@ -22,7 +22,7 @@
   {
    "name": "connect_portal",
    "title": "Finish connecting a portal",
-   "description": "Give Trading Cards API access to a portal that is already added, by installing its TC-Snapshots app there when the portal does not have it. Nothing needs copying. add_portal does this by itself; use this when a portal in list_portals has has_api_access false. Returns a job_id when an install was started.",
+   "description": "Give Trading Cards API access to a portal that is already added, by installing its TC-Snapshots app there when the portal does not have it. Nothing needs copying. add_portal does this by itself; use this when a portal in list_portals has has_api_access false, or to move one whose access is a pasted token to automatic access. Returns a job_id when an install was started.",
    "inputSchema": {
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
@@ -40,6 +40,11 @@
        "stable",
        "beta"
       ]
+     },
+     "replace_token": {
+      "default": false,
+      "description": "Replace a pasted token with automatic access. The saved token cannot be brought back, so set this only when the user has agreed to it for this portal.",
+      "type": "boolean"
      }
     },
     "required": [

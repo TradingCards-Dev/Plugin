@@ -21,6 +21,7 @@ One tool, `add_portal`, does all of it: it gets the key through the HubSpot CLI,
 ## When something goes wrong
 
 - **The key was refused or lacks access:** call again with the `portal_id` and `reconnect: true`.
+- **HubSpot refuses something for missing access, and `list_portals` shows `access: pasted token`:** the portal uses a token someone pasted before access was automatic. Ask the user whether to replace it, saying the saved token cannot be brought back from Trading Cards, then call `connect_portal` with `replace_token: true`.
 - **The HubSpot CLI is missing:** offer to run `npm install -g @hubspot/cli`, then call again. If they would rather not, they can add the portal in the web app at the link in the message.
 - **The install was refused for its platform version:** call `connect_portal` with `platform: "beta"`.
 - **The install failed for another reason:** `check_job` with `log: true` shows why. Installing needs a super admin, or a user allowed to develop apps, in that portal.

@@ -4,8 +4,8 @@ Trading Cards for Claude and Codex: connect a HubSpot portal, snapshot what you 
 or deploy it, all from your assistant. It works alongside HubSpot's own developer tools (the `hs` CLI and HubSpot's
 developer MCP server), which are still the place to write and test app code.
 
-> **Test release.** Trading Cards is invite-only for now, and this version uses its staging site, which has its own
-> portals, snapshots and recipes.
+Trading Cards is invite-only for now. The plugin uses the same account, portals, snapshots and recipes as
+[app.tradingcards.dev](https://app.tradingcards.dev).
 
 ## Before you start
 
