@@ -5,6 +5,10 @@
       "args": [
         "${CLAUDE_PLUGIN_ROOT}/server/trading-cards.mjs"
       ]
+    },
+    "demo-buddy": {
+      "type": "http",
+      "url": "https://www.demobuddy.app/mcp"
     }
   }
 }
