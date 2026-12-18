@@ -11,7 +11,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { homedir, hostname } from 'node:os';
+import { homedir, hostname, tmpdir, userInfo } from 'node:os';
 import { basename, delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -275,7 +275,15 @@ export function parseCliConfig(text) {
     } else account[key] = value(rest);
   }
   return accounts
-    .map(a => ({ id: a.accountId ?? a.portalId ?? '', name: a.name ?? '', type: a.accountType ?? '', env: a.env ?? 'prod', key: a.personalAccessKey ?? '' }))
+    .map(a => ({
+      id: a.accountId ?? a.portalId ?? '',
+      name: a.name ?? '',
+      type: a.accountType ?? '',
+      env: a.env ?? 'prod',
+      key: a.personalAccessKey ?? '',
+      // Changes whenever the account is signed in to again, even when its key stays the same: the token beside it is renewed.
+      print: createHash('sha256').update([a.personalAccessKey, a.accessToken, a.expiresAt].join('\n')).digest('hex'),
+    }))
     .filter(a => /^\d+$/.test(a.id));
 }
 
@@ -289,49 +297,223 @@ function cliAccounts() {
   return found;
 }
 
-/** Where `hs` is. Desktop apps often start without the shell's PATH, so look beside Node and then ask the shell. */
-function findHs() {
+/**
+ * Every `hs` on this computer, first found first. Desktop apps often start without the shell's PATH, so look beside
+ * Node and in the usual places as well, and only if none of those has one, ask the shell.
+ */
+function findAllHs() {
   const names = process.platform === 'win32' ? ['hs.cmd', 'hs.exe'] : ['hs'];
+  const found = new Map();
   for (const dir of [...(process.env.PATH ?? '').split(delimiter), dirname(process.execPath), '/opt/homebrew/bin', '/usr/local/bin']) {
-    for (const name of names) if (dir && existsSync(join(dir, name))) return { command: join(dir, name), path: `${dir}${delimiter}${dirname(process.execPath)}${delimiter}${process.env.PATH ?? ''}` };
+    for (const name of names) {
+      if (!dir || !existsSync(join(dir, name))) continue;
+      let real = join(dir, name);
+      try {
+        real = realpathSync(real);
+      } catch {
+        // A link to nowhere: leave it to fail when started.
+      }
+      if (!found.has(real)) found.set(real, { command: join(dir, name), path: `${dir}${delimiter}${dirname(process.execPath)}${delimiter}${process.env.PATH ?? ''}` });
+    }
   }
-  if (process.platform === 'win32') return null;
+  if (found.size || process.platform === 'win32') return [...found.values()];
   const asked = spawnSync(process.env.SHELL || '/bin/sh', ['-lic', 'printf "\\n%s\\n%s\\n" "$(command -v hs)" "$PATH"'], { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] });
   const [command, path] = (asked.stdout ?? '').trim().split('\n').slice(-2);
-  return command && isAbsolute(command) && existsSync(command) ? { command, path: path ?? process.env.PATH } : null;
+  return command && isAbsolute(command) && existsSync(command) ? [{ command, path: path ?? process.env.PATH }] : [];
+}
+
+/**
+ * How to start `hs`: a .cmd file only runs through a shell on Windows. Every argument given is fixed or digits.
+ * The settings that point the CLI at a config of the user's own choosing are left out: signing in with one set, and
+ * no config in the usual place, empties the file it names (seen in CLI 8.21).
+ */
+const hsCommand = (hs, args, options) => {
+  const shell = process.platform === 'win32';
+  const { HUBSPOT_CONFIG_PATH: _path, USE_ENVIRONMENT_HUBSPOT_CONFIG: _use, ...env } = process.env;
+  return [shell ? `"${hs.command}"` : hs.command, args, { env: { ...env, PATH: hs.path }, shell, ...options }];
+};
+
+/** A version as [major, minor, patch]: a line that is only a version if there is one, else the first one named. */
+export function parseVersion(text) {
+  const m = /^\s*v?(\d+)\.(\d+)\.(\d+)\s*$/m.exec(text ?? '') ?? /(\d+)\.(\d+)\.(\d+)/.exec(text ?? '');
+  return m ? m.slice(1, 4).map(Number) : null;
+}
+export const olderThan = (version, least) => {
+  for (let i = 0; i < 3; i++) if (version[i] !== least[i]) return version[i] < least[i];
+  return false;
+};
+/** HubSpot's CLI gets the key from its page in the browser since 8.9.0. Before that it asks for it at a prompt. */
+const BROWSER_SIGN_IN = [8, 9, 0];
+const UPDATE_CLI = 'npm install -g @hubspot/cli@latest';
+
+const versions = new Map();
+function hsVersion(hs, cwd) {
+  if (!versions.has(hs.command)) {
+    const asked = spawnSync(...hsCommand(hs, ['--version'], { cwd, encoding: 'utf8', timeout: 15_000, stdio: ['ignore', 'pipe', 'pipe'] }));
+    versions.set(hs.command, parseVersion(`${asked.stdout ?? ''}\n${asked.stderr ?? ''}`));
+  }
+  return versions.get(hs.command);
+}
+
+/** The old-style config file the CLI would find from a folder: it looks in that folder and every one above it. */
+export function oldConfigAbove(dir) {
+  for (let d = dir; ; d = dirname(d)) {
+    for (const name of ['hubspot.config.yml', 'hubspot.config.yaml']) if (existsSync(join(d, name))) return join(d, name);
+    if (dirname(d) === d) return null;
+  }
+}
+
+/**
+ * Where to run the CLI. Started in or below a folder with an old-style config file, such as the home folder of
+ * someone who has used the CLI for years, it stops to ask about moving that file. With nobody there to answer, it
+ * gives up before it opens the browser. `oldConfig` is set when no folder clear of one could be found.
+ */
+export function quietFolder() {
+  const mine = `trading-cards-hs-${process.platform === 'win32' ? 'cli' : userInfo().uid}`;
+  const places =
+    process.platform === 'win32'
+      ? [join(tmpdir(), mine), join(process.env.PUBLIC || 'C:\\Users\\Public', mine), join(process.env.ProgramData || 'C:\\ProgramData', mine)]
+      : [join(tmpdir(), mine), join('/tmp', mine)];
+  for (const place of places) {
+    try {
+      mkdirSync(place, { recursive: true, mode: 0o700 });
+      const made = lstatSync(place);
+      // Ours alone: the CLI reads what it finds in the folder it starts in.
+      if (!made.isDirectory() || (process.platform !== 'win32' && (made.uid !== userInfo().uid || made.mode & 0o022))) continue;
+      const dir = realpathSync(place);
+      if (!oldConfigAbove(dir)) return { dir, oldConfig: null };
+    } catch {
+      // Not a folder we can use. Try the next.
+    }
+  }
+  return { dir: homedir(), oldConfig: oldConfigAbove(homedir()) };
+}
+
+/**
+ * The old-style config file this computer's CLI still runs on, if it does. A config in the new place always wins;
+ * only without one does the CLI fall back to an old-style file, and then it will not sign in until that is moved.
+ */
+export function oldConfigInUse(home = homedir()) {
+  return existsSync(join(home, '.hscli', 'config.yml')) ? null : oldConfigAbove(home);
+}
+
+/**
+ * Have the CLI move its old-style config to the new place, as it would for the user at a prompt: every account is
+ * kept, and the old file stays beside it as archived.hubspot.config.yml. Returns what the CLI said if it did not.
+ */
+function moveOldConfig(hs) {
+  const ran = spawnSync(...hsCommand(hs, ['config', 'migrate'], { cwd: homedir(), input: 'y\n', encoding: 'utf8', timeout: 60_000, stdio: ['pipe', 'pipe', 'pipe'] }));
+  return oldConfigInUse() ? `${ran.stdout ?? ''}\n${ran.stderr ?? ''}` : null;
+}
+
+/** The address of HubSpot's Connect to CLI page, as the CLI prints it when it opens the browser. */
+const CONNECT_PAGE = /https:\/\/[^\s"'<>\u001b\u0007]*personal-access-key[^\s"'<>\u001b\u0007]*/;
+
+/** Which account a sign-in connected, from the CLI's accounts before and after. `changed` when its entry is new or was rewritten. */
+export function connectedAccount(before, after, portalId) {
+  const changed = test => [...after.values()].filter(a => test(before.get(a.id), a)).map(a => a.id);
+  const rekeyed = changed((b, a) => !b || b.key !== a.key);
+  const touched = changed((b, a) => !b || b.key !== a.key || b.print !== a.print);
+  if (portalId) return { id: after.has(portalId) ? portalId : null, changed: touched.includes(portalId) };
+  const id = rekeyed.length === 1 ? rekeyed[0] : touched.length === 1 ? touched[0] : null;
+  return { id, changed: id !== null };
+}
+
+/** Why a sign-in did not finish, from what the CLI printed, with what to do next. It never sends anyone off to run the CLI themselves. */
+const plain = output =>
+  String(output ?? '')
+    .replace(/\u001b\][^\u0007]*\u0007/g, '')
+    .replace(/\u001b\[[0-9;?]*[A-Za-z]/g, '')
+    .replace(/[A-Za-z0-9_+/=-]{32,}/g, '…');
+/** The line of the CLI's output that says what went wrong, quoted, or nothing. Anything long enough to be a key is cut. */
+const complaint = output => {
+  const line = plain(output)
+    .split(/\r?\n/)
+    .map(l => l.trim())
+    .find(l => /error|fail|unable|cannot|denied|invalid|expired/i.test(l) && !/unsettled top-level await/i.test(l));
+  return line ? ` HubSpot's CLI said: "${line.slice(0, 200)}".` : '';
+};
+
+export function whyNot(output, base) {
+  const said = plain(output);
+  const elsewhere = `the user can add the portal in the browser instead: ${base}/portals`;
+  if (/(Migrate|Merge) the deprecated config/i.test(said)) {
+    return `HubSpot's CLI stopped to ask about moving an old config file (hubspot.config.yml), and there is nobody here for it to ask. Tell the user that, and that ${elsewhere}`;
+  }
+  if (/Unknown arguments?|Enter your personal access key|Open HubSpot to copy your personal access key/i.test(said)) {
+    return `The HubSpot CLI on this computer is too old to sign in from here. With the user's OK, update it yourself with: ${UPDATE_CLI}. Then call add_portal again. Or ${elsewhere}`;
+  }
+  return `HubSpot sign-in did not finish.${complaint(output)} Call add_portal again to open HubSpot's page once more. If it keeps happening, ${elsewhere}`;
+}
+
+/** HubSpot's CLI tidies up when asked to stop but does not leave, so it is asked and then made to. */
+function stop(child) {
+  if (!child || child.exitCode !== null || child.signalCode) return;
+  if (process.platform === 'win32') return void spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' }).on('error', () => undefined);
+  child.kill('SIGTERM');
+  setTimeout(() => child.exitCode === null && !child.signalCode && child.kill('SIGKILL'), 1500).unref();
 }
 
 /** HubSpot's own "Connect to CLI" page, under way. One at a time, and asking again waits for the same one. */
 let connecting = null;
 
-function startHubSpotConnect(portalId) {
-  const hs = findHs();
-  if (!hs) {
+function startHubSpotConnect(portalId, mayMoveOldConfig) {
+  const all = findAllHs();
+  if (!all.length) {
     throw new Say(
       `The HubSpot CLI is not installed on this computer, and adding a portal uses it to sign in to HubSpot. With the user's OK, install it with: npm install -g @hubspot/cli. Then call add_portal again. Or they can add the portal in the browser instead: ${BASE}/portals`,
     );
   }
-  const args = ['account', 'auth', '--json', '--use-default-name', 'true', '--default', 'false', ...(portalId ? ['--account', portalId] : [])];
+  const { dir, oldConfig } = quietFolder();
+  if (oldConfig) {
+    throw new Say(
+      `HubSpot's CLI would stop to ask about moving an old config file (${oldConfig}), and there is nobody here for it to ask. Tell the user that, and that they can add the portal in the browser instead: ${BASE}/portals`,
+    );
+  }
+  // A computer can have several, one from Homebrew and one from npm say: use the first that is new enough.
+  const able = v => !v || !olderThan(v, BROWSER_SIGN_IN);
+  const hs = all.find(one => able(hsVersion(one, dir)));
+  if (!hs) {
+    throw new Say(
+      `The HubSpot CLI on this computer (${all.map(one => `${one.command}, version ${hsVersion(one, dir).join('.')}`).join('; ')}) is too old: signing in from here needs ${BROWSER_SIGN_IN.join('.')} or later. With the user's OK, update it yourself with: ${UPDATE_CLI}. Then call add_portal again. Or they can add the portal in the browser instead: ${BASE}/portals`,
+    );
+  }
+  const which = `HubSpot CLI ${hsVersion(hs, dir)?.join('.') ?? 'of unknown version'} at ${hs.command}`;
+  const old = oldConfigInUse();
+  if (old && !mayMoveOldConfig) {
+    throw new Say(
+      `The HubSpot CLI on this computer keeps its accounts in an old-style file (${old}), and it will not sign in again until that file is moved to its new place (${join(homedir(), '.hscli', 'config.yml')}). Ask the user whether to move it now: HubSpot's CLI does the move itself, keeps every account, and leaves the old file beside it as archived.hubspot.config.yml. On their yes, call add_portal again with move_old_config true. Or they can add the portal in the browser instead: ${BASE}/portals`,
+    );
+  }
+  if (old) {
+    const said = moveOldConfig(hs);
+    if (said !== null) throw new Say(`HubSpot's CLI did not move its old config file (${old}), and nothing was changed.${complaint(said)} The user can add the portal in the browser instead: ${BASE}/portals (${which})`);
+  }
+  // No --json: the CLI only knows it for this command since 8.17, and with it the page's address is not printed.
+  const args = ['account', 'auth', '--use-default-name', 'true', '--default', 'false', ...(portalId ? ['--account', portalId] : [])];
   const before = cliAccounts();
-  const attempt = { portalId, child: null, done: null };
+  const attempt = { portalId, child: null, done: null, url: null };
   attempt.done = new Promise((settle, fail) => {
-    // A .cmd file only runs through a shell on Windows. Every argument here is fixed or digits.
-    const shell = process.platform === 'win32';
-    const child = spawn(shell ? `"${hs.command}"` : hs.command, args, { env: { ...process.env, PATH: hs.path }, cwd: homedir(), stdio: ['ignore', 'pipe', 'pipe'], shell });
+    const child = spawn(...hsCommand(hs, args, { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] }));
     attempt.child = child;
     let output = '';
-    for (const stream of [child.stdout, child.stderr]) stream.on('data', chunk => (output = (output + chunk).slice(-20_000)));
-    const timer = setTimeout(() => child.kill(), OPEN_MS);
-    child.on('error', () => fail(new Say('The HubSpot CLI could not be started. Ask the user to run hs account auth in a terminal, then call add_portal again.')));
+    for (const stream of [child.stdout, child.stderr]) {
+      stream.on('data', chunk => {
+        output = (output + chunk).slice(-20_000);
+        attempt.url ??= CONNECT_PAGE.exec(output)?.[0] ?? null;
+      });
+    }
+    const timer = setTimeout(() => stop(child), OPEN_MS);
+    child.on('error', () => fail(new Say(`The HubSpot CLI could not be started (${which}). Call add_portal again, or the user can add the portal in the browser instead: ${BASE}/portals`)));
     child.on('close', code => {
       clearTimeout(timer);
       const after = cliAccounts();
-      // The portal they picked: the one named, the one the CLI reports, or the one whose key is new.
-      const reported = /"account(?:Id)?"\s*:\s*"?(\d+)/.exec(output)?.[1];
-      const id = portalId ?? (reported && after.has(reported) ? reported : [...after.values()].find(a => before.get(a.id)?.key !== a.key)?.id);
-      if (code === 0 && id && after.has(id)) return void settle(after.get(id));
+      const { id, changed } = connectedAccount(before, after, portalId);
+      // The CLI can end badly after it has saved the key, so a saved key counts whatever it says.
+      if (id && (code === 0 || changed)) return void settle(after.get(id));
       if (code === 0 && portalId) return void fail(new Say(`HubSpot connected a different account, not ${portalId}. Call add_portal again and have the user choose ${portalId} on HubSpot's page.`));
-      fail(new Say('HubSpot sign-in did not finish. Call add_portal again, or ask the user to run hs account auth in a terminal and then call add_portal with the portal ID.'));
+      if (code === 0) return void fail(new Say("HubSpot connected, but its CLI did not say which portal. Ask the user for the portal's Hub ID, or find it with list_cli_accounts, then call add_portal with that portal_id."));
+      fail(new Say(`${whyNot(output, BASE)} (${which})`));
     });
   });
   attempt.done.catch(() => undefined).finally(() => {
@@ -340,15 +522,17 @@ function startHubSpotConnect(portalId) {
   return attempt;
 }
 
-async function connectHubSpot(portalId) {
+async function connectHubSpot(portalId, mayMoveOldConfig) {
   if (connecting && connecting.portalId !== portalId) {
-    connecting.child?.kill();
+    stop(connecting.child);
     connecting = null;
   }
-  connecting ??= startHubSpotConnect(portalId);
-  const account = await within(connecting.done, PATIENCE_MS);
+  connecting ??= startHubSpotConnect(portalId, mayMoveOldConfig);
+  const attempt = connecting;
+  const account = await within(attempt.done, PATIENCE_MS);
   if (account === WAITING) {
-    throw new Say("Waiting for the user in the browser. HubSpot's Connect to CLI page is open: ask them to choose the portal and finish there, then make the same add_portal call again.");
+    const link = attempt.url ? ` If no page opened, give them this link to open instead: ${attempt.url}` : '';
+    throw new Say(`Waiting for the user in the browser. HubSpot's Connect to CLI page should have opened: ask them to choose the portal and finish there, then make the same add_portal call again.${link}`);
   }
   return account;
 }
@@ -466,23 +650,24 @@ const LOCAL = {
   add_portal: {
     title: 'Add a portal',
     description:
-      "Add a HubSpot portal to Trading Cards, all in one go: it signs in to HubSpot through the HubSpot CLI, passes the key to Trading Cards without showing it here, and installs the TC-Snapshots app. Give portal_id when known; if the CLI already has that account no browser step is needed. Without it, HubSpot's page opens for the user to choose a portal. Never ask the user for a key. Returns a job_id to follow with check_job when an install was started.",
+      "Add a HubSpot portal to Trading Cards, all in one go: it signs in to HubSpot through the HubSpot CLI, passes the key to Trading Cards without showing it here, and installs the TC-Snapshots app. Give portal_id when known; if the CLI already has that account no browser step is needed. Without it, HubSpot's page opens for the user to choose a portal. If it answers that it is waiting, pass on the link it gives in case no page opened, then call again. Never ask the user for a key, and never ask them to run the HubSpot CLI themselves. Returns a job_id to follow with check_job when an install was started.",
     inputSchema: {
       type: 'object',
       properties: {
         portal_id: { type: 'string', pattern: '^\\d{4,12}$', description: "The portal's numeric HubSpot ID (Hub ID)." },
         name: { type: 'string', maxLength: 80, description: "What to call it in Trading Cards. Defaults to the portal's own name." },
         reconnect: { type: 'boolean', description: "Get a new key from HubSpot even if the CLI has one. Use when Trading Cards says the key was refused or is missing access." },
+        move_old_config: { type: 'boolean', description: "Let HubSpot's CLI move its old-style config file to its new place before signing in. Only when add_portal has said this is needed and the user has said yes." },
       },
       additionalProperties: false,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    run: async ({ portal_id, name, reconnect }) => {
+    run: async ({ portal_id, name, reconnect, move_old_config }) => {
       const wanted = portal_id === undefined ? undefined : String(portal_id);
       if (wanted !== undefined && !/^\d{4,12}$/.test(wanted)) throw new Say('portal_id is the number HubSpot calls the Hub ID, such as 12345678.');
       // Trading Cards first, so the user is never sent through HubSpot's page only to be stopped afterwards.
       await asUser(token => http('GET', '/api/agent/me', { token }));
-      const account = (!reconnect && !connecting && wanted && cliAccounts().get(wanted)) || (await connectHubSpot(wanted));
+      const account = (!reconnect && !connecting && wanted && cliAccounts().get(wanted)) || (await connectHubSpot(wanted, move_old_config === true));
       const portal = await asUser(token => http('PUT', `/api/agent/portals/${account.id}`, { token, json: { name: name || account.name, pak: account.key } })).catch(error => {
         if (error instanceof Refused && error.status === 400 && !reconnect) throw new Say(`${error.message} To get a new key from HubSpot, call add_portal again with portal_id ${account.id} and reconnect true.`);
         throw error;
@@ -544,7 +729,8 @@ const LOCAL_INSTRUCTIONS = `
 On this computer:
 - add_portal connects a HubSpot portal in one step. Keys go straight from the HubSpot CLI to Trading Cards: never ask for, read out or open a file containing a Personal Access Key or token.
 - upload_app saves an app project or website theme folder to the library.
-- The first call may open the browser for the user to approve. If a tool says it is waiting for them, tell them what to click, then call it again.`;
+- The first call may open the browser for the user to approve. If a tool says it is waiting for them, tell them what to click, give them the link from the message in case no page opened, then call it again.
+- Do not send the user off to run commands. If the HubSpot CLI needs installing or updating, offer to run the command yourself.`;
 
 // ── MCP over standard input and output ─────────────────────────────────────
 const send = message => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
@@ -589,8 +775,12 @@ function main() {
   let open = 0;
   let ended = false;
   const leave = () => {
-    connecting?.child?.kill();
-    process.exit(0);
+    const child = connecting?.child;
+    if (!child || child.exitCode !== null || child.signalCode) process.exit(0);
+    // Left to itself the CLI would wait for the browser for ever.
+    stop(child);
+    child.on('close', () => process.exit(0));
+    setTimeout(() => process.exit(0), 2500);
   };
   createInterface({ input: process.stdin })
     .on('line', line => {
