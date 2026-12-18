@@ -38,6 +38,19 @@ claude plugin install trading-cards@trading-cards
 Then start a new chat and ask: *Which portals do I have in Trading Cards?* The first time, your browser opens for you to
 sign in and click Connect. Claude and Codex on the same computer share that sign-in.
 
+## Build from a Demo Buddy plan
+
+The plugin also connects [Demo Buddy](https://www.demobuddy.app), where the plan for a demo lives: the deal, the audience,
+the story and the scenes. Ask: *Build the demo for my Acme plan in my new portal.* The assistant reads the plan, works out
+what each scene needs, deploys what the library already has, builds the rest, and writes the HubSpot links back into the
+plan. Ask *Check my Acme plan against the portal* before a demo to find anything missing.
+
+Demo Buddy has its own sign-in. Your assistant asks for it the first time. In Codex:
+
+```bash
+codex mcp login demo-buddy
+```
+
 ## Update
 
 ```bash

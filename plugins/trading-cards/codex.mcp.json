@@ -6,6 +6,10 @@
       "cwd": ".",
       "startup_timeout_sec": 20,
       "tool_timeout_sec": 120
+    },
+    "demo-buddy": {
+      "type": "http",
+      "url": "https://www.demobuddy.app/mcp"
     }
   }
 }
