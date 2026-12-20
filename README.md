@@ -1,6 +1,6 @@
 # Trading Cards for Codex and Claude Code
 
-Capture a HubSpot demo, build a reusable recipe and deploy it to another connected portal. The plugin brings the same account, library and jobs as the [web app](https://app.tradingcards.dev) into your assistant. Version 0.6.0 includes **33 Trading Cards tools and five skills**.
+Capture a HubSpot demo, build a reusable recipe and deploy it to another connected portal. The plugin brings the same account, library and jobs as the [web app](https://app.tradingcards.dev) into your assistant. Version 0.6.1 includes **33 Trading Cards tools and five skills**.
 
 ## Install
 
@@ -51,8 +51,8 @@ The optional [Demo Buddy](https://www.demobuddy.app) server uses its own sign-in
 
 ## Access and control
 
-- Review the portal name, Hub ID and proposed changes before approving. Open **Temporary permissions** on the destination in Trading Cards. Allow deploy for apps and themes, write for data or delete for undo and deletions. Each lasts 15 minutes. A mixed recipe can need both write and deploy.
-- The API tools send JSON requests to HubSpot within the portal’s scopes. Direct changes are immediate and outside deployment undo. Confirm dangerous operations explicitly. An expired grant can be renewed on the portal page.
+- Review the portal name, Hub ID and proposed changes before approving. Connected assistants can change data using the saved portal credentials.
+- The API tools send JSON requests to HubSpot within the portal’s scopes. Direct changes are immediate and outside deployment undo. Confirm dangerous operations explicitly.
 - The assistant receives tool results, including any records you request. Prefer synthetic data. Use the web app or the CLI connection flow for credentials. Never paste keys into chat. Inspect folders before upload, even though the helper skips common secret files and dependencies.
 - Codex and Claude on the same local account share the helper token in `~/.trading-cards/credentials.json`. Access expires after 24 idle hours or seven days. Use `sign_out` or revoke it under **Account → API tokens**.
 - A recipe shared with named recipients can contain only eligible configuration. Sharing expires after seven days. App and theme sharing is separate.

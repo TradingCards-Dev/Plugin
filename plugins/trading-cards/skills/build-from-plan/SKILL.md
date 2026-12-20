@@ -47,7 +47,7 @@ Show this once and wait for a yes:
 - What will change in the plan (step 6).
 - Whether the plan has a share link. Anything written into a shared plan is seen by whoever has the link.
 
-That yes covers this list and nothing else. Check the destination Hub ID and request the relevant temporary portal permissions before starting. Demo Buddy has its own sign-in. Get explicit consent before writing links back into a shared plan. If the list changes while you work, say so and ask again.
+That yes covers this list and nothing else. Check the destination Hub ID before starting. Demo Buddy has its own sign-in. Get explicit consent before writing links back into a shared plan. If the list changes while you work, say so and ask again.
 
 ## 5. Build
 

@@ -7,7 +7,7 @@ description: Build, read, check or change anything in a connected HubSpot portal
 
 Use a path on api.hubapi.com with `portal_id`, `method`, `path` and optional `query` and JSON `body`. Trading Cards supplies the portal credential. Never include authentication, a full URL, a file upload or a sign-in endpoint. Work within the portal’s granted scopes.
 
-Use `read_hubspot` for GET and supported CRM search or batch-read POSTs. Other JSON POST, PUT, PATCH and DELETE operations use `change_hubspot`. After agreeing the change, direct the user to **Temporary permissions** on that portal. They grant write for changes or delete for deletions, including batch archive, for 15 minutes. Never grant access yourself. Direct calls are immediate and outside `undo_deploy`. Check the status and read the result back, especially after timeouts.
+Use `read_hubspot` for GET and supported CRM search or batch-read POSTs. Other JSON POST, PUT, PATCH and DELETE operations use `change_hubspot`. Confirm the destination and exact changes before calling it. Direct calls are immediate and outside `undo_deploy`. Check the status and read the result back, especially after timeouts.
 
 Read these first when they apply:
 

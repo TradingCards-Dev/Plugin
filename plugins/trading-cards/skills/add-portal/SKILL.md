@@ -10,9 +10,9 @@ Confirm the Hub ID with the user. Check `list_portals` first. If the portal alre
 1. If the user gave a Hub ID, or a name you can match with `list_cli_accounts`, call `add_portal` with `portal_id`. If the CLI already has that account, nothing opens in the browser.
 2. Otherwise call `add_portal` without `portal_id`. First tell the user that HubSpot will open in the browser and that they choose the portal there.
 3. If the answer says it is waiting for the user, tell them which page to finish, then make the same call again. It picks up where it was. When the answer carries a link, give it to them as well: it is the same page, for when the browser did not open by itself.
-4. If the portal was saved and installation needs deploy permission, give the portal link. Ask the user to allow **Deploy apps and themes** for 15 minutes in **Temporary permissions**. Resume with `connect_portal` and that Hub ID. Repeating `add_portal` replaces the key and can clear the grant.
+4. If installation fails after the key was saved, check the error and retry with `connect_portal` and the Hub ID. Repeating `add_portal` replaces the key.
 5. If a `job_id` comes back, TC-Snapshots is being installed. Follow it with `check_job` until it ends.
-6. Confirm with `list_portals` that the portal says `ready: true`, and report the API scope count. Ready describes the connection. Each write still needs the relevant permission.
+6. Confirm with `list_portals` that the portal says `ready: true`, and report the API scope count. Ready describes the connection.
 
 ## Rules
 
