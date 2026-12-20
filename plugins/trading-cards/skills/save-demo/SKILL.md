@@ -8,7 +8,7 @@ description: Keep something built in HubSpot so it can be reused, by taking a Tr
 ## Portal setup: snapshot, then recipe
 
 1. `list_portals`. If the portal is missing or not ready, use the add-portal skill first.
-2. `take_snapshot` with a name they will recognise later. Leave `asset_types` out unless they want only part of the portal. It only reads the portal. For records it takes only the 100 most recently changed of each object, so in a portal that holds more than the demo, say which in `records`: the demo's pipeline as a filter for deals, and the companies and contacts by id. Find them with `read_hubspot`.
+2. `take_snapshot` with a name they will recognise later. Prefer the smallest relevant set of `asset_types`. Omit it only for an agreed full capture, which can include private records and activities. It only reads the portal. For records it takes only the 100 most recently changed of each object, so in a portal that holds more than the demo, say which in `records`: the demo's pipeline as a filter for deals, and the companies and contacts by id. Find them with `read_hubspot`.
 3. Follow the `job_id` with `check_job` until it ends. A full portal takes a few minutes, so say so. Mention warnings in the result that affect what they wanted to keep.
 4. For a recipe, look at what was captured with `get_snapshot`, then list the items for the types that matter (`type` or `search`). Suggest the set that makes up the demo and check it with the user. Portals collect leftovers that do not belong in a recipe.
 5. `create_recipe` with those items. Anything they depend on comes along by itself. Write a description that says what it demonstrates and for whom. Pass on the notes in the answer, especially things that cannot be recreated or are missing.
@@ -23,8 +23,9 @@ description: Keep something built in HubSpot so it can be reused, by taking a Tr
 
 ## Sharing with colleagues
 
-- Share the recipe with `share_recipe` when they need the whole demo: their deploys include the user's own apps and themes in it. Use `share_app` for one app or theme alone.
-- Confirm the exact addresses or domain with the user first. For a recipe, also say that people can see everything in it, sample records included.
-- They can deploy it and copy it, not change it.
+- Confirm the recipients and what they can see before sharing. Keep records, activities and other private data out of shared content.
+- `share_recipe` accepts named emails for seven days. Only property groups, properties, pipelines, custom object schemas and association labels qualify. Check dependencies too. If needed, make a separate configuration recipe with the owner’s agreement.
+- Recipients can view and deploy. Only the owner may copy or export. Changing the recipe items withdraws sharing.
+- Use `share_app` separately for apps and themes. Confirm any company domain explicitly.
 
-Finish with the link from the answer, so they can open what was saved.
+Finish with the link from the answer so the user can review the saved item.

@@ -650,7 +650,7 @@ const LOCAL = {
   add_portal: {
     title: 'Add a portal',
     description:
-      "Add a HubSpot portal to Trading Cards, all in one go: it signs in to HubSpot through the HubSpot CLI, passes the key to Trading Cards without showing it here, and installs the TC-Snapshots app. Give portal_id when known; if the CLI already has that account no browser step is needed. Without it, HubSpot's page opens for the user to choose a portal. If it answers that it is waiting, pass on the link it gives in case no page opened, then call again. Never ask the user for a key, and never ask them to run the HubSpot CLI themselves. Returns a job_id to follow with check_job when an install was started.",
+      "Confirm the Hub ID and any key replacement first. Add a portal through the HubSpot CLI and send the selected key directly to Trading Cards. Installing TC-Snapshots requires temporary deploy permission. Once granted, retry connect_portal only. Give portal_id when known; if the CLI already has that account no browser step is needed. Without it, HubSpot's page opens for the user to choose a portal. If it answers that it is waiting, pass on the link it gives in case no page opened, then call again. Never ask the user for a key, and never ask them to run the HubSpot CLI themselves. Returns a job_id to follow with check_job when an install was started.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -661,7 +661,7 @@ const LOCAL = {
       },
       additionalProperties: false,
     },
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     run: async ({ portal_id, name, reconnect, move_old_config }) => {
       const wanted = portal_id === undefined ? undefined : String(portal_id);
       if (wanted !== undefined && !/^\d{4,12}$/.test(wanted)) throw new Say('portal_id is the number HubSpot calls the Hub ID, such as 12345678.');
@@ -674,6 +674,9 @@ const LOCAL = {
       });
       const result = await hostedTool('connect_portal', { portal_id: String(portal.id) });
       const note = { type: 'text', text: `${portal.added ? `Added ${portal.name} (${portal.id}) to Trading Cards.` : `Updated the key for ${portal.name} (${portal.id}).`}` };
+      if (result.isError && result.content.some(part => part.text?.includes('15 minutes'))) {
+        note.text += ` Open ${BASE}/portals/${portal.id} and allow Deploy apps and themes for 15 minutes. Then call connect_portal for ${portal.id}. Do not repeat add_portal, which would replace the key again.`;
+      }
       return { ...result, content: [note, ...result.content] };
     },
   },
@@ -727,7 +730,7 @@ const LOCAL = {
 const LOCAL_INSTRUCTIONS = `
 
 On this computer:
-- add_portal connects a HubSpot portal in one step. Keys go straight from the HubSpot CLI to Trading Cards: never ask for, read out or open a file containing a Personal Access Key or token.
+- Confirm the portal ID before add_portal. If the key was saved and installation needs permission, link to the portal and resume with connect_portal. Keys go straight from the HubSpot CLI to Trading Cards: never ask for, read out or open a file containing a Personal Access Key or token.
 - upload_app saves an app project or website theme folder to the library.
 - The first call may open the browser for the user to approve. If a tool says it is waiting for them, tell them what to click, give them the link from the message in case no page opened, then call it again.
 - Do not send the user off to run commands. If the HubSpot CLI needs installing or updating, offer to run the command yourself.`;
@@ -774,13 +777,16 @@ async function handle({ id, method, params }) {
 function main() {
   let open = 0;
   let ended = false;
+  // The full tools/list is larger than a pipe buffer. A client can close its
+  // input immediately after a request, so flush queued replies before exiting.
+  const finish = () => process.stdout.write('', () => process.exit(0));
   const leave = () => {
     const child = connecting?.child;
-    if (!child || child.exitCode !== null || child.signalCode) process.exit(0);
+    if (!child || child.exitCode !== null || child.signalCode) return finish();
     // Left to itself the CLI would wait for the browser for ever.
     stop(child);
-    child.on('close', () => process.exit(0));
-    setTimeout(() => process.exit(0), 2500);
+    child.on('close', finish);
+    setTimeout(finish, 2500);
   };
   createInterface({ input: process.stdin })
     .on('line', line => {
@@ -806,7 +812,7 @@ function main() {
       ended = true;
       if (open === 0) leave();
       // The assistant has gone; nobody is left to answer a step that waits for the user.
-      setTimeout(leave, 2000);
+      setTimeout(leave, 6500);
     });
 }
 
