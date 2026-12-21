@@ -34,7 +34,19 @@ const result = spawnSync(process.execPath, [fileURLToPath(new URL('server/tradin
 });
 assert.equal(result.status, 0, result.stderr);
 const responses = result.stdout.trim().split('\n').map(line => JSON.parse(line));
-assert.equal(responses.find(r => r.id === 1).result.serverInfo.version, version);
+const { serverInfo } = responses.find(r => r.id === 1).result;
+assert.equal(serverInfo.version, version);
+const ui = json('.codex-plugin/plugin.json').interface;
+assert.equal(json('.claude-plugin/plugin.json').icon, ui.logo);
+assert.equal(ui.composerIcon, ui.logo);
+assert.equal(ui.composerIconDark, ui.logoDark);
+for (const path of [ui.logo, ui.logoDark]) {
+  const png = readFileSync(new URL(path, root));
+  assert.equal(png.toString('ascii', 1, 4), 'PNG');
+  assert.equal(png.readUInt32BE(16), 512);
+  assert.equal(png.readUInt32BE(20), 512);
+}
+assert.equal(serverInfo.icons[0].src, 'data:image/png;base64,' + readFileSync(new URL(ui.logo, root), 'base64'));
 const tools = responses.find(r => r.id === 2).result.tools;
 assert.deepEqual(tools.slice(0, local.length).map(t => t.name), local);
 assert.deepEqual(tools.slice(local.length), packaged.tools);

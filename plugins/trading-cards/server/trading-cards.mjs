@@ -19,6 +19,10 @@ import { deflateRawSync } from 'node:zlib';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const { version: VERSION, url: DEFAULT_URL } = JSON.parse(readFileSync(join(HERE, 'config.json'), 'utf8'));
+const ICON = {
+  src: 'data:image/png;base64,' + readFileSync(join(HERE, '../assets/icon.png'), 'base64'),
+  mimeType: 'image/png', sizes: ['512x512'],
+};
 const FALLBACK = JSON.parse(readFileSync(join(HERE, 'tools.json'), 'utf8'));
 const HOME = join(homedir(), '.trading-cards');
 /** Assistants give up on a tool call after about a minute, so a step that waits for the user stops short of that. */
@@ -754,7 +758,7 @@ async function handle({ id, method, params }) {
       return {
         protocolVersion: ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'].includes(params?.protocolVersion) ? params.protocolVersion : '2025-06-18',
         capabilities: { tools: {} },
-        serverInfo: { name: 'trading-cards', title: 'Trading Cards', version: VERSION },
+        serverInfo: { name: 'trading-cards', title: 'Trading Cards', version: VERSION, icons: [ICON] },
         instructions: (await hosted()).instructions + LOCAL_INSTRUCTIONS,
       };
     case 'ping':

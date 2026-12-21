@@ -1,6 +1,6 @@
 {
   "name": "trading-cards",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Take a HubSpot demo from idea to every portal: connect portals, snapshot what you built, turn it into a recipe, and share or deploy it.",
   "author": {
     "name": "Trading Cards",
@@ -12,6 +12,10 @@
   "interface": {
     "displayName": "Trading Cards",
     "developerName": "Trading Cards",
+    "composerIcon": "./assets/icon.png",
+    "composerIconDark": "./assets/icon-dark.png",
+    "logo": "./assets/icon.png",
+    "logoDark": "./assets/icon-dark.png",
     "category": "Productivity",
     "shortDescription": "Snapshot, package and deploy HubSpot demos",
     "defaultPrompt": [
