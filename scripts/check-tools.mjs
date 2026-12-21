@@ -11,7 +11,7 @@ const { version } = json('server/config.json');
 for (const file of ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json']) assert.equal(json(file).version, version);
 const local = ['sign_in', 'sign_out', 'list_cli_accounts', 'add_portal', 'upload_app'];
 const packaged = json('server/tools.json');
-assert.equal(packaged.tools.length, 28);
+assert.equal(packaged.tools.length, 34);
 const base = process.argv[2] || 'http://127.0.0.1:1';
 const requests = [
   { id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'check', version } } },
@@ -38,8 +38,8 @@ assert.equal(responses.find(r => r.id === 1).result.serverInfo.version, version)
 const tools = responses.find(r => r.id === 2).result.tools;
 assert.deepEqual(tools.slice(0, local.length).map(t => t.name), local);
 assert.deepEqual(tools.slice(local.length), packaged.tools);
-assert.equal(new Set(tools.map(t => t.name)).size, 33);
+assert.equal(new Set(tools.map(t => t.name)).size, 39);
 const skills = readdirSync(new URL('skills/', root), {withFileTypes:true}).filter(d => d.isDirectory()).map(d => d.name);
 assert.equal(skills.length, 5);
 for (const skill of skills) assert.ok(readFileSync(new URL('skills/' + skill + '/SKILL.md', root), 'utf8').includes('name: ' + skill + '\n'));
-console.log('PASS Trading Cards ' + version + ' · 28 hosted + 5 local tools · 5 skills · ' + (process.argv[2] || 'offline inventory'));
+console.log('PASS Trading Cards ' + version + ' · 34 hosted + 5 local tools · 5 skills · ' + (process.argv[2] || 'offline inventory'));

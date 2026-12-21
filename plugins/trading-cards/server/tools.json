@@ -64,7 +64,7 @@
   {
    "name": "take_snapshot",
    "title": "Take a snapshot",
-   "description": "Capture a portal's setup and sample records into a new snapshot. Only reads the portal. Captures everything unless asset_types is given. Usually takes a few minutes: follow the job with check_job. Asset types: property_groups, properties, pipelines, custom_object_schemas, association_labels, lists, workflows, sequences, forms, marketing_emails, campaigns, lead_scores, custom_events, hubdb, knowledge_base_articles, cms_pages, dashboards, records_contacts, records_companies, records_deals, records_tickets, records_custom, owners, associations, activities, products, line_items, quotes, files.",
+   "description": "Capture a portal's setup and sample records into a new snapshot. Only reads the portal. Captures everything unless asset_types is given. Usually takes a few minutes: follow the job with check_job. Asset types: property_groups, properties, pipelines, custom_object_schemas, association_labels, lists, workflows, sequences, forms, marketing_emails, campaigns, lead_scores, custom_events, hubdb, knowledge_base_articles, cms_pages, dashboards, records_contacts, records_companies, records_deals, records_tickets, records_leads, records_appointments, records_courses, records_listings, records_services, records_projects, records_orders, records_carts, records_marketing_events, records_feedback_submissions, records_goals, records_invoices, records_commercepayments, records_subscriptions, records_contracts, records_partner_clients, records_partner_services, records_users, records_custom, owners, associations, activities, products, line_items, quotes, reports, blog_settings, blog_authors, blog_tags, blog_posts, redirects, domains, payment_links, subscriptions_config, meeting_links, teams, exchange_rates, tax_rates, threads, folders, files.",
    "inputSchema": {
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
@@ -95,7 +95,7 @@
        "properties": {
         "type": {
          "type": "string",
-         "description": "records_contacts, records_companies, records_deals, records_tickets, products, quotes, or records_custom:2-123 for a custom object."
+         "description": "a listed records_* type such as records_leads, products, line_items, quotes, or records_custom:2-123 for a custom object."
         },
         "ids": {
          "description": "These records, by id.",
@@ -349,26 +349,56 @@
       }
      },
      "finishing_steps": {
-      "description": "What to do by hand after a deploy, in order: things HubSpot has no API for. This replaces the whole list. Leave out switching workflows on and publishing pages; those are added by themselves.",
+      "description": "Manual steps and optional saved requests. Requests never run during deployment. This replaces the whole list. Leave out switching workflows on and publishing pages; those are added by themselves.",
       "maxItems": 40,
       "type": "array",
       "items": {
        "type": "object",
        "properties": {
         "id": {
-         "description": "Of a step that is already there, to keep what has been ticked off.",
          "type": "string"
         },
         "text": {
          "type": "string",
          "minLength": 1,
-         "maxLength": 160,
-         "description": "What to do, such as: Build the Pipeline by owner report."
+         "maxLength": 160
         },
         "detail": {
-         "description": "How, and where in HubSpot.",
          "type": "string",
          "maxLength": 1000
+        },
+        "request": {
+         "description": "Reusable, separately reviewed API action. Exclude secrets and personal data. Visible to recipe recipients.",
+         "type": "object",
+         "properties": {
+          "method": {
+           "type": "string",
+           "enum": [
+            "GET",
+            "POST",
+            "PATCH",
+            "PUT",
+            "DELETE"
+           ]
+          },
+          "path": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 500
+          },
+          "body": {
+           "type": "object",
+           "propertyNames": {
+            "type": "string"
+           },
+           "additionalProperties": {}
+          }
+         },
+         "required": [
+          "method",
+          "path"
+         ],
+         "additionalProperties": false
         }
        },
        "required": [
@@ -456,26 +486,56 @@
       }
      },
      "finishing_steps": {
-      "description": "What to do by hand after a deploy, in order: things HubSpot has no API for. This replaces the whole list. Leave out switching workflows on and publishing pages; those are added by themselves.",
+      "description": "Manual steps and optional saved requests. Requests never run during deployment. This replaces the whole list. Leave out switching workflows on and publishing pages; those are added by themselves.",
       "maxItems": 40,
       "type": "array",
       "items": {
        "type": "object",
        "properties": {
         "id": {
-         "description": "Of a step that is already there, to keep what has been ticked off.",
          "type": "string"
         },
         "text": {
          "type": "string",
          "minLength": 1,
-         "maxLength": 160,
-         "description": "What to do, such as: Build the Pipeline by owner report."
+         "maxLength": 160
         },
         "detail": {
-         "description": "How, and where in HubSpot.",
          "type": "string",
          "maxLength": 1000
+        },
+        "request": {
+         "description": "Reusable, separately reviewed API action. Exclude secrets and personal data. Visible to recipe recipients.",
+         "type": "object",
+         "properties": {
+          "method": {
+           "type": "string",
+           "enum": [
+            "GET",
+            "POST",
+            "PATCH",
+            "PUT",
+            "DELETE"
+           ]
+          },
+          "path": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 500
+          },
+          "body": {
+           "type": "object",
+           "propertyNames": {
+            "type": "string"
+           },
+           "additionalProperties": {}
+          }
+         },
+         "required": [
+          "method",
+          "path"
+         ],
+         "additionalProperties": false
         }
        },
        "required": [
@@ -1064,6 +1124,192 @@
    }
   },
   {
+   "name": "hubspot_history",
+   "title": "Review API activity",
+   "description": "Recent API requests for this portal, with timing, method and status. No request contents.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "portal_id": {
+      "type": "string",
+      "pattern": "^\\d{4,12}$",
+      "description": "The portal's numeric HubSpot ID (Hub ID)."
+     }
+    },
+    "required": [
+     "portal_id"
+    ]
+   },
+   "annotations": {
+    "title": "Review API activity",
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "discover_crm_objects",
+   "title": "Discover CRM objects",
+   "description": "Inspect active object settings, custom schemas and granted snapshot permissions. Check properties, pipelines and associations for one object by name or numeric ID.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "portal_id": {
+      "type": "string",
+      "pattern": "^\\d{4,12}$",
+      "description": "The portal's numeric HubSpot ID (Hub ID)."
+     },
+     "object": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]+$"
+     }
+    },
+    "required": [
+     "portal_id"
+    ]
+   },
+   "annotations": {
+    "title": "Discover CRM objects",
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "recipe_api_action",
+   "title": "Review or run a recipe API action",
+   "description": "Preview first. Only after the user confirms the exact request and destination, repeat the reviewed request as approved_request. Direct changes have no deployment undo.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "portal_id": {
+      "type": "string",
+      "pattern": "^\\d{4,12}$",
+      "description": "The portal's numeric HubSpot ID (Hub ID)."
+     },
+     "recipe_id": {
+      "type": "string"
+     },
+     "step_id": {
+      "type": "string"
+     },
+     "approved_request": {
+      "type": "object",
+      "properties": {
+       "method": {
+        "type": "string",
+        "enum": [
+         "GET",
+         "POST",
+         "PATCH",
+         "PUT",
+         "DELETE"
+        ]
+       },
+       "path": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+       },
+       "body": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string"
+        },
+        "additionalProperties": {}
+       }
+      },
+      "required": [
+       "method",
+       "path"
+      ],
+      "additionalProperties": false
+     },
+     "confirmed_delete": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "portal_id",
+     "recipe_id",
+     "step_id"
+    ]
+   },
+   "annotations": {
+    "title": "Review or run a recipe API action",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "batch_hubspot",
+   "title": "Submit HubSpot batches",
+   "description": "Submit up to 500 inputs to one batch endpoint, in groups of 100. Confirm changes first. Inspect each batch and remaining count. Never resubmit successful inputs.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "portal_id": {
+      "type": "string",
+      "pattern": "^\\d{4,12}$",
+      "description": "The portal's numeric HubSpot ID (Hub ID)."
+     },
+     "path": {
+      "type": "string"
+     },
+     "inputs": {
+      "minItems": 1,
+      "maxItems": 500,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "options": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {}
+     },
+     "confirmed_delete": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "portal_id",
+     "path",
+     "inputs"
+    ]
+   },
+   "annotations": {
+    "title": "Submit HubSpot batches",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
    "name": "find_hubspot_api",
    "title": "Find a HubSpot API",
    "description": "Search HubSpot's live catalogue of public APIs for the endpoints that do something, including ones released recently. Describe the task in a few words, such as \"create a list\" or \"website pages\". Then read the one you want with get_hubspot_api.",
@@ -1071,6 +1317,11 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
     "properties": {
+     "portal_id": {
+      "type": "string",
+      "pattern": "^\\d{4,12}$",
+      "description": "The portal's numeric HubSpot ID (Hub ID)."
+     },
      "task": {
       "type": "string",
       "minLength": 2,
@@ -1098,6 +1349,11 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
     "properties": {
+     "portal_id": {
+      "type": "string",
+      "pattern": "^\\d{4,12}$",
+      "description": "The portal's numeric HubSpot ID (Hub ID)."
+     },
      "api": {
       "type": "string"
      },
@@ -1135,6 +1391,87 @@
    }
   },
   {
+   "name": "download_hubspot_file",
+   "title": "Download a HubSpot file",
+   "description": "Read one file by ID, up to 5 MiB. Returns base64. Only download files requested by the user.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "portal_id": {
+      "type": "string",
+      "pattern": "^\\d{4,12}$",
+      "description": "The portal's numeric HubSpot ID (Hub ID)."
+     },
+     "file_id": {
+      "type": "string",
+      "pattern": "^\\d+$"
+     }
+    },
+    "required": [
+     "portal_id",
+     "file_id"
+    ]
+   },
+   "annotations": {
+    "title": "Download a HubSpot file",
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "upload_hubspot_file",
+   "title": "Upload a HubSpot file",
+   "description": "Upload up to 5 MiB of base64-encoded file content to a new path without overwriting. Confirm the destination and visibility first. Defaults to private.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "portal_id": {
+      "type": "string",
+      "pattern": "^\\d{4,12}$",
+      "description": "The portal's numeric HubSpot ID (Hub ID)."
+     },
+     "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+     },
+     "base64": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 6990508
+     },
+     "access": {
+      "default": "PRIVATE",
+      "type": "string",
+      "enum": [
+       "PRIVATE",
+       "PUBLIC_NOT_INDEXABLE",
+       "PUBLIC_INDEXABLE"
+      ]
+     }
+    },
+    "required": [
+     "portal_id",
+     "path",
+     "base64"
+    ]
+   },
+   "annotations": {
+    "title": "Upload a HubSpot file",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
    "name": "read_hubspot",
    "title": "Read from a portal",
    "description": "Read anything in a connected portal through HubSpot's API: a GET, or a POST to a CRM search or batch/read endpoint. Use this to check how something is set up or to find ids. Ask for only the properties and number of results you need.",
@@ -1146,6 +1483,12 @@
       "type": "string",
       "pattern": "^\\d{4,12}$",
       "description": "The portal's numeric HubSpot ID (Hub ID)."
+     },
+     "max_pages": {
+      "default": 1,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
      },
      "path": {
       "type": "string",
@@ -1209,7 +1552,7 @@
   {
    "name": "change_hubspot",
    "title": "Change a portal",
-   "description": "Create, update or delete something in a connected portal through HubSpot's API, for what the other tools do not cover. It takes effect immediately and has no deployment undo. Confirm exactly what will change and where. Deleting needs confirmed_delete, which you may set only after the user has agreed to delete those exact things. JSON only: file uploads are not supported.",
+   "description": "Create, update or delete something in a connected portal through HubSpot's API, for what the other tools do not cover. It takes effect immediately and has no deployment undo. Confirm exactly what will change and where. Deleting needs confirmed_delete, which you may set only after the user has agreed to delete those exact things. For files use upload_hubspot_file.",
    "inputSchema": {
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",

@@ -1,6 +1,6 @@
 # Trading Cards for Codex and Claude Code
 
-Capture a HubSpot demo, build a reusable recipe and deploy it to another connected portal. The plugin brings the same account, library and jobs as the [web app](https://app.tradingcards.dev) into your assistant. Version 0.6.1 includes **33 Trading Cards tools and five skills**.
+Capture a HubSpot demo, build a reusable recipe and deploy it to another connected portal. The plugin brings the same account, library and jobs as the [web app](https://app.tradingcards.dev) into your assistant. Version 0.7.0 includes **39 Trading Cards tools and five skills**.
 
 ## Install
 
@@ -45,7 +45,9 @@ Start a fresh chat and ask **“List my Trading Cards portals and their API scop
 | Apps and themes | `list_apps`, `list_portal_projects`, `import_app`, `share_app` |
 | Deployments | `preview_deploy`, `deploy_recipe`, `deploy_snapshot`, `deploy_app`, `undo_deploy` |
 | Jobs | `list_jobs`, `check_job`, `cancel_job` |
-| HubSpot | `find_hubspot_api`, `get_hubspot_api`, `read_hubspot`, `change_hubspot` |
+| HubSpot discovery | `discover_crm_objects`, `find_hubspot_api`, `get_hubspot_api` |
+| API requests | `read_hubspot`, `change_hubspot`, `batch_hubspot`, `hubspot_history`, `recipe_api_action` |
+| HubSpot files | `download_hubspot_file`, `upload_hubspot_file` |
 
 The optional [Demo Buddy](https://www.demobuddy.app) server uses its own sign-in. Its tools are separate from this count. Connect it when using a plan. In Codex, use `codex mcp login demo-buddy` if prompted.
 

@@ -8,11 +8,13 @@ description: Keep something built in HubSpot so it can be reused, by taking a Tr
 ## Portal setup: snapshot, then recipe
 
 1. `list_portals`. If the portal is missing or not ready, use the add-portal skill first.
-2. `take_snapshot` with a name they will recognise later. Prefer the smallest relevant set of `asset_types`. Omit it only for an agreed full capture, which can include private records and activities. It only reads the portal. For records it takes only the 100 most recently changed of each object, so in a portal that holds more than the demo, say which in `records`: the demo's pipeline as a filter for deals, and the companies and contacts by id. Find them with `read_hubspot`.
+2. `take_snapshot` with a name they will recognise later. Prefer the smallest relevant set of `asset_types`. Omit it only for an agreed full capture, which can include private records and activities. It only reads the portal. For records it takes only the 100 most recently changed of each object, so in a portal that holds more than the demo, say which in `records`: the demo's pipeline as a filter for deals, and the companies and contacts by id. Use `discover_crm_objects` to check which objects the portal supports and `read_hubspot` to find the records. Include Files for referenced public content up to 5 MiB per file and 50 MiB per snapshot.
 3. Follow the `job_id` with `check_job` until it ends. A full portal takes a few minutes, so say so. Mention warnings in the result that affect what they wanted to keep.
 4. For a recipe, look at what was captured with `get_snapshot`, then list the items for the types that matter (`type` or `search`). Suggest the set that makes up the demo and check it with the user. Portals collect leftovers that do not belong in a recipe.
 5. `create_recipe` with those items. Anything they depend on comes along by itself. Write a description that says what it demonstrates and for whom. Pass on the notes in the answer, especially things that cannot be recreated or are missing.
-6. Ask what the demo needs that HubSpot has no API for, such as a report, a saved view or a record layout, and save those as `finishing_steps` on the recipe. Write each so that someone who has never seen the demo can do it: where to go in HubSpot and what to set. Trading Cards adds the steps it knows about itself, such as turning on workflows.
+6. Ask which tasks still need attention in HubSpot, such as rebuilding report queries or configuring a record layout, and save those as `finishing_steps` on the recipe. Write each so that someone who has never seen the demo can do it: where to go in HubSpot and what to set. Trading Cards adds the steps it knows about itself, such as turning on workflows.
+
+Report snapshots contain metadata only. Newly deployed dashboards are private and empty. Tell the user which reports and sharing settings to recreate. Preview a saved API step with `recipe_api_action` and show the request and destination. Run it only after the user approves that exact change. Direct API changes have no deployment undo.
 
 ## Apps, UI extensions and website themes
 
