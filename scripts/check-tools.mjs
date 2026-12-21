@@ -9,6 +9,9 @@ const root = new URL('../plugins/trading-cards/', import.meta.url);
 const json = name => JSON.parse(readFileSync(new URL(name, root), 'utf8'));
 const { version } = json('server/config.json');
 for (const file of ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json']) assert.equal(json(file).version, version);
+for (const file of ['.mcp.json', json('.codex-plugin/plugin.json').mcpServers]) {
+  assert.deepEqual(Object.keys(json(file).mcpServers), ['trading-cards'], file);
+}
 const local = ['sign_in', 'sign_out', 'list_cli_accounts', 'add_portal', 'upload_app'];
 const packaged = json('server/tools.json');
 assert.equal(packaged.tools.length, 34);
@@ -53,5 +56,6 @@ assert.deepEqual(tools.slice(local.length), packaged.tools);
 assert.equal(new Set(tools.map(t => t.name)).size, 39);
 const skills = readdirSync(new URL('skills/', root), {withFileTypes:true}).filter(d => d.isDirectory()).map(d => d.name);
 assert.equal(skills.length, 5);
+assert.ok(skills.includes('build-from-context'));
 for (const skill of skills) assert.ok(readFileSync(new URL('skills/' + skill + '/SKILL.md', root), 'utf8').includes('name: ' + skill + '\n'));
 console.log('PASS Trading Cards ' + version + ' · 34 hosted + 5 local tools · 5 skills · ' + (process.argv[2] || 'offline inventory'));

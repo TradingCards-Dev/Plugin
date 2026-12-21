@@ -1,4 +1,4 @@
-# Reading a plan for the build
+# Reading a DemoBuddy plan
 
 ## What each section tells you
 
@@ -92,5 +92,3 @@ All three writes replace a whole list. Read the current list from `get_plan`, ch
 ```
 
 Write each step so that someone who has not seen the portal can do it. If the group is there from an earlier build, update it; do not add a second one.
-
-Tick one of the writer's own checklist items only when the build made exactly what it asks for, and name the ones you ticked in the report.

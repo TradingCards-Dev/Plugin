@@ -1,6 +1,6 @@
 # Trading Cards for Codex and Claude Code
 
-Capture a HubSpot demo, build a reusable recipe and deploy it to another connected portal. The plugin brings the same account, library and jobs as the [web app](https://app.tradingcards.dev) into your assistant. Version 0.7.1 includes **39 Trading Cards tools and five skills**.
+Capture a HubSpot demo, build a reusable recipe and deploy it to another connected portal. The plugin brings the same account, library and jobs as the [web app](https://app.tradingcards.dev) into your assistant. Version 0.8.0 includes **39 Trading Cards tools and five skills**.
 
 ## Install
 
@@ -30,7 +30,7 @@ Start a fresh chat and ask **“List my Trading Cards portals and their API scop
 | `save-demo` | Capture only my sales pipelines and make a private recipe called Sales kickoff. |
 | `deploy-demo` | Preview Sales kickoff in my sandbox and wait for approval. |
 | `build-in-portal` | Look up the deals search endpoint and show three test deals. |
-| `build-from-plan` | Check my Demo Buddy plan against the sandbox and identify missing pieces. |
+| `build-from-context` | Check my discovery notes against the sandbox and show me what’s missing. |
 
 [Installation and updates](https://tradingcards.dev/docs/plugin/installation/) · [All tools](https://tradingcards.dev/docs/plugin/tools/) · [Skill walkthrough](https://tradingcards.dev/docs/plugin/skills/) · [Direct API requests](https://tradingcards.dev/docs/plugin/hubspot-api/)
 
@@ -49,7 +49,11 @@ Start a fresh chat and ask **“List my Trading Cards portals and their API scop
 | API requests | `read_hubspot`, `change_hubspot`, `batch_hubspot`, `hubspot_history`, `recipe_api_action` |
 | HubSpot files | `download_hubspot_file`, `upload_hubspot_file` |
 
-The optional [Demo Buddy](https://www.demobuddy.app) server uses its own sign-in. Its tools are separate from this count. Connect it when using a plan. In Codex, use `codex mcp login demo-buddy` if prompted.
+## Build from context
+
+Describe the demo, paste notes, attach a brief or share a link your assistant can read. Try “Use this brief to prepare a sales demo in my sandbox. Show me what you’ll build first.” For a read-only review, ask “What’s missing for this demo?”
+
+Trading Cards bundles only its own MCP server. If you share a [DemoBuddy](https://www.demobuddy.app) plan link, the assistant can read it through a separately connected DemoBuddy plugin. You can also paste or export the plan. Updating a saved plan with HubSpot links requires separate approval.
 
 ## Access and control
 

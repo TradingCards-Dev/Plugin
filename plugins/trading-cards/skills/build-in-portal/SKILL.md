@@ -1,6 +1,6 @@
 ---
 name: build-in-portal
-description: Build, read, check or change anything in a connected HubSpot portal through HubSpot's API, using Trading Cards' access. Use when the user wants to build out a demo portal or turn a brief into HubSpot setup, wants to create or edit properties, objects, pipelines, lists, workflows, forms, landing pages, emails, records, sample data or other HubSpot setup, wants to look something up in a portal, or asks which HubSpot API does something.
+description: Build, read, check or change anything in a connected HubSpot portal through HubSpot's API, using Trading Cards' access. Use when the user wants to create or edit properties, objects, pipelines, lists, workflows, forms, landing pages, emails, records, sample data or other HubSpot setup, wants to look something up in a portal, or asks which HubSpot API does something. For demo planning or readiness from a brief, start with build-from-context.
 ---
 
 # Build in a portal
