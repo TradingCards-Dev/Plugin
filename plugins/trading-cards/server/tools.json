@@ -64,7 +64,7 @@
   {
    "name": "take_snapshot",
    "title": "Take a snapshot",
-   "description": "Capture a portal's setup and sample records into a new snapshot. Only reads the portal. Captures everything unless asset_types is given. Usually takes a few minutes: follow the job with check_job. Asset types: property_groups, properties, pipelines, custom_object_schemas, association_labels, lists, workflows, sequences, forms, marketing_emails, campaigns, lead_scores, custom_events, hubdb, knowledge_base_articles, cms_pages, dashboards, records_contacts, records_companies, records_deals, records_tickets, records_leads, records_appointments, records_courses, records_listings, records_services, records_projects, records_orders, records_carts, records_marketing_events, records_feedback_submissions, records_goals, records_invoices, records_commercepayments, records_subscriptions, records_contracts, records_partner_clients, records_partner_services, records_users, records_custom, owners, associations, activities, products, line_items, quotes, reports, blog_settings, blog_authors, blog_tags, blog_posts, redirects, domains, payment_links, subscriptions_config, meeting_links, teams, exchange_rates, tax_rates, threads, folders, files.",
+   "description": "Capture a portal's setup and sample records into a new snapshot. Only reads the portal. Captures everything unless asset_types is given. Usually takes a few minutes: follow the job with check_job. Asset types: property_groups, properties, pipelines, custom_object_schemas, association_labels, lists, workflows, sequences, forms, marketing_emails, campaigns, lead_scores, custom_events, hubdb, knowledge_base_articles, cms_pages, dashboards, records_contacts, records_companies, records_deals, records_tickets, records_leads, records_appointments, records_courses, records_listings, records_services, records_projects, records_orders, records_carts, records_marketing_events, records_feedback_submissions, records_goals, records_invoices, records_commercepayments, records_subscriptions, records_contracts, records_partner_clients, records_partner_services, records_users, records_custom, owners, associations, activities, products, line_items, quotes, object_tags, quote_templates, price_books, forecast_types, kb_settings, reports, blog_settings, blog_authors, blog_tags, blog_posts, redirects, domains, payment_links, subscriptions_config, meeting_links, teams, exchange_rates, tax_rates, threads, folders, files.",
    "inputSchema": {
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
@@ -78,6 +78,14 @@
       "description": "A name the user will recognise later, such as \"Acme renewal demo\".",
       "type": "string",
       "maxLength": 120
+     },
+     "include_transcripts": {
+      "description": "Only with explicit user consent. Include available call transcripts with activities.",
+      "type": "boolean"
+     },
+     "include_record_images": {
+      "description": "Only on request. Include up to 25 contact and company images.",
+      "type": "boolean"
      },
      "asset_types": {
       "description": "Only these types, plus what they cannot do without: records bring their properties and pipelines, quotes bring their line items. Leave out for everything.",
@@ -869,7 +877,7 @@
   {
    "name": "deploy_recipe",
    "title": "Deploy a recipe",
-   "description": "Create everything in a recipe in a portal. Apps and themes can replace existing files. Run preview_deploy first and get the user to confirm the portal and what will be created. Follow each job with check_job.",
+   "description": "Create everything in a recipe in a portal. Apps install automatically with required scopes. Apps and themes can replace existing files. Run preview_deploy first and get the user to confirm the portal and what will be created. Follow each job with check_job.",
    "inputSchema": {
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
@@ -972,7 +980,7 @@
   {
    "name": "deploy_app",
    "title": "Deploy an app or theme",
-   "description": "Deploy or update an app or a website theme from the library in a portal, at its newest version. An app replaces the portal's current build of the same project. A theme replaces files with the same names in its Design Manager folder, including any changes made there. Confirm the portal with the user first. Takes a minute or two.",
+   "description": "Deploy or update an app or a website theme from the library in a portal, at its newest version. Apps install automatically with their required scopes. Review those scopes with the user before deploying. An app replaces the portal's current build of the same project. A theme replaces files with the same names in its Design Manager folder, including any changes made there. Confirm the portal with the user first. Takes a minute or two.",
    "inputSchema": {
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",

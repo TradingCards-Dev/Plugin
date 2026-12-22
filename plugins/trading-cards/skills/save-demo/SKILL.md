@@ -14,6 +14,10 @@ description: Keep something built in HubSpot so it can be reused, by taking a Tr
 5. `create_recipe` with those items. Anything they depend on comes along by itself. Write a description that says what it demonstrates and for whom. Pass on the notes in the answer, especially things that cannot be recreated or are missing.
 6. Ask which tasks still need attention in HubSpot, such as rebuilding report queries or configuring a record layout, and save those as `finishing_steps` on the recipe. Write each so that someone who has never seen the demo can do it: where to go in HubSpot and what to set. Trading Cards adds the steps it knows about itself, such as turning on workflows.
 
+Leave `include_transcripts` and `include_record_images` off unless the user explicitly requests each one. Transcripts require activities and a call with a transcript ID. Images are limited to the first 25 contacts and companies checked, up to 2 MiB per PNG or JPEG. Review who can see the snapshot before sharing personal data.
+
+When preparing a deployment, flag partial copies. Teams start empty, payment links start off, lead scores stay drafts and demo marketing events exclude attendance. Check stage access and deal splits in the destination. Refer to the [destination setup checklist](https://tradingcards.dev/docs/web-app/deploying-assets/#destination-setup).
+
 Report snapshots contain metadata only. Newly deployed dashboards are private and empty. Tell the user which reports and sharing settings to recreate. Preview a saved API step with `recipe_api_action` and show the request and destination. Run it only after the user approves that exact change. Direct API changes have no deployment undo.
 
 ## Apps, UI extensions and website themes
