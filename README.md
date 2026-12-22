@@ -1,6 +1,6 @@
 # Trading Cards for Codex and Claude Code
 
-Capture a HubSpot demo, build a reusable recipe and deploy it to another connected portal. The plugin brings the same account, library and jobs as the [web app](https://app.tradingcards.dev) into your assistant. Version 0.8.1 includes **39 Trading Cards tools and five skills**.
+Capture a HubSpot demo, build a reusable recipe and deploy it to another connected portal. The plugin brings the same account, library and jobs as the [web app](https://app.tradingcards.dev) into your assistant. Version 0.8.2 includes **39 Trading Cards tools and five skills**.
 
 ## Install
 

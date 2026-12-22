@@ -64,7 +64,7 @@
   {
    "name": "take_snapshot",
    "title": "Take a snapshot",
-   "description": "Capture a portal's setup and sample records into a new snapshot. Only reads the portal. Captures everything unless asset_types is given. Usually takes a few minutes: follow the job with check_job. Asset types: property_groups, properties, pipelines, custom_object_schemas, association_labels, lists, workflows, sequences, forms, marketing_emails, campaigns, lead_scores, custom_events, hubdb, knowledge_base_articles, cms_pages, dashboards, records_contacts, records_companies, records_deals, records_tickets, records_leads, records_appointments, records_courses, records_listings, records_services, records_projects, records_orders, records_carts, records_marketing_events, records_feedback_submissions, records_goals, records_invoices, records_commercepayments, records_subscriptions, records_contracts, records_partner_clients, records_partner_services, records_users, records_custom, owners, associations, activities, products, line_items, quotes, object_tags, quote_templates, price_books, forecast_types, kb_settings, reports, blog_settings, blog_authors, blog_tags, blog_posts, redirects, domains, payment_links, subscriptions_config, meeting_links, teams, exchange_rates, tax_rates, threads, folders, files.",
+   "description": "Capture a portal's setup and sample records into a new snapshot. Only reads the portal. Captures everything unless asset_types is given. Usually takes a few minutes: follow the job with check_job. Asset types: property_groups, properties, pipelines, custom_object_schemas, association_labels, lists, workflows, sequences, forms, marketing_emails, campaigns, lead_scores, custom_events, hubdb, knowledge_base_articles, cms_pages, dashboards, records_contacts, records_companies, records_deals, records_tickets, records_leads, records_appointments, records_courses, records_listings, records_services, records_projects, records_orders, records_carts, records_marketing_events, records_feedback_submissions, records_goals, records_invoices, records_commercepayments, records_subscriptions, records_contracts, records_partner_clients, records_partner_services, records_users, records_custom, owners, associations, activities, products, line_items, quotes, object_tags, auto_associations, quote_templates, price_books, forecast_types, kb_settings, reports, menus, blog_settings, blog_authors, blog_tags, blog_posts, redirects, domains, payment_links, subscriptions_config, meeting_links, teams, exchange_rates, tax_rates, threads, folders, files.",
    "inputSchema": {
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
@@ -83,8 +83,20 @@
       "description": "Only with explicit user consent. Include available call transcripts with activities.",
       "type": "boolean"
      },
+     "image_limit": {
+      "description": "Maximum contact and company image lookups when enabled.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "file_budget_mib": {
+      "description": "Total public file budget in MiB. Defaults to 50, with a 5 MiB limit per file.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
      "include_record_images": {
-      "description": "Only on request. Include up to 25 contact and company images.",
+      "description": "Only on request. Include contact and company images. The default is 25.",
       "type": "boolean"
      },
      "asset_types": {
@@ -898,6 +910,16 @@
        "skip",
        "rename"
       ]
+     },
+     "destination_choices": {
+      "description": "Map destination_choices keys from preview_deploy to chosen option IDs. Include optional changes only after the user approves each. Omit for defaults.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "string"
+      }
      }
     },
     "required": [
@@ -960,6 +982,16 @@
        "skip",
        "rename"
       ]
+     },
+     "destination_choices": {
+      "description": "Map destination_choices keys from preview_deploy to chosen option IDs. Include optional changes only after the user approves each. Omit for defaults.",
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "type": "string"
+      }
      }
     },
     "required": [
